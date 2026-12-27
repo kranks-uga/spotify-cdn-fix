@@ -323,6 +323,22 @@ def is_root() -> bool:
     return hasattr(os, "geteuid") and os.geteuid() == 0
 
 
+def flush_desktop_caches() -> None:
+    """Drop GVFS HTTP connections that may still point at the old blocked CDN IP."""
+    if os.name == "nt" or sys.platform == "darwin":
+        return
+    for tool in ("pkill", "killall"):
+        binary = shutil.which(tool)
+        if binary:
+            args = [binary, "-x", "gvfsd-http"] if tool == "pkill" else [binary, "gvfsd-http"]
+            try:
+                subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               timeout=5, check=False)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            return
+
+
 def check_privileges(path: Path, port: int | None = None) -> None:
     can_write = is_root() or os.access(path, os.W_OK)
     can_bind = is_root() or os.name == "nt" or port is None or port >= 1024
@@ -823,6 +839,7 @@ def setup_proxy(
     backup = backup_hosts(hosts_path)
     write_hosts(hosts_path, updated)
     flush_dns()
+    flush_desktop_caches()
 
     print(f"Backup saved to {backup}")
     print(f"Routing {TARGET_HOST} through local TLS proxy on {PROXY_ADDRESS}:{port}")
@@ -845,6 +862,7 @@ def apply_hosts_mapping(hosts_path: Path, ip: str) -> int:
     backup = backup_hosts(hosts_path)
     write_hosts(hosts_path, updated)
     flush_dns()
+    flush_desktop_caches()
     print(f"Backup saved to {backup}")
     print(f"Added: {ip} {TARGET_HOST}")
     print("DNS cache flushed.")
@@ -1027,6 +1045,7 @@ def cmd_revert(hosts_path: Path, state_dir: Path) -> int:
     backup = backup_hosts(hosts_path)
     write_hosts(hosts_path, updated)
     flush_dns()
+    flush_desktop_caches()
     print(f"Backup saved to {backup}")
     print(f"Removed {TARGET_HOST} hosts entries and flushed DNS.")
     if stopped:

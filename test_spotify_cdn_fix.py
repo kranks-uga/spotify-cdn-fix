@@ -45,6 +45,14 @@ class HelpersTest(unittest.TestCase):
             m.build_upstream_request(b"PRI * HTTP/2.0\r\n\r\n")
 
     @unittest.skipIf(os.name == "nt", "POSIX only")
+    def test_flush_desktop_caches(self):
+        with mock.patch.object(m.shutil, "which", side_effect=lambda t: f"/usr/bin/{t}" if t == "pkill" else None), \
+             mock.patch.object(m.subprocess, "run") as run:
+            m.flush_desktop_caches()
+        run.assert_called_once()
+        self.assertEqual(run.call_args[0][0], ["/usr/bin/pkill", "-x", "gvfsd-http"])
+
+    @unittest.skipIf(os.name == "nt", "POSIX only")
     def test_daemon_running_permission_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)

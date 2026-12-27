@@ -81,6 +81,7 @@ SPOTIFY_CDN_FIX_LIVE=1 python3 -m unittest -v test_spotify_cdn_fix.py
 - `status` shows whether the local proxy is running and whether its self-test (system CA trust + real image fetch) passes.
 - On Linux, Spotify/Discord are Chromium/Electron apps: if `certutil` is available, the CA is also added to `~/.pki/nssdb`. If you use a **Flatpak/Snap** build of Spotify, it has an isolated trust store — copy `<state-dir>/ca.crt` into the sandbox's trust store or use the non-sandboxed build.
 - If the proxy cannot start, check `<state-dir>/proxy.log` (e.g. port 443 already in use by another service → run with `--port`).
+- GNOME Shell's media menu loads cover art through GIO/GVFS (`gvfsd-http`). `apply`/`revert` restart `gvfsd-http` automatically; if the art was cached before the fix, switch tracks or log out/in.
 - `revert` stops the proxy, removes the local CA and cleans up the hosts file; a timestamped backup (`hosts.bak-...`) is saved next to it.
 
 ## Phones and routers
